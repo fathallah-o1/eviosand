@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:iforenta_app_2/modules/connection/network_controller.dart';
 
 class NoConnectionView extends StatelessWidget {
-  const NoConnectionView({Key? key}) : super(key: key);
+  const NoConnectionView({super.key});
 
   static const Color brown = Color(0xFF6F3F17);
 

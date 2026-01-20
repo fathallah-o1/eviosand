@@ -396,7 +396,7 @@ class CheckoutView extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final cardColor = theme.cardColor;
     final borderColor = theme.dividerColor.withOpacity(isDark ? 0.4 : 0.7);
-    final surfaceVariant = theme.colorScheme.surfaceVariant;
+    final surfaceVariant = theme.colorScheme.surfaceContainerHighest;
 
     // تعريف الخيارات
     final options = <_PayOpt>[

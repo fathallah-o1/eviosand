@@ -183,7 +183,7 @@ class _CategoryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final cardColor = theme.cardColor;
-    final errorBg = theme.colorScheme.surfaceVariant;
+    final errorBg = theme.colorScheme.surfaceContainerHighest;
 
     return InkWell(
       onTap: onTap,

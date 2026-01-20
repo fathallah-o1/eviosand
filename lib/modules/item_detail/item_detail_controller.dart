@@ -130,8 +130,10 @@ class ItemDetailController extends GetxController {
     int seconds = 4,
   }) {
     final now = DateTime.now();
-    if (_lastSnackAt != null && now.difference(_lastSnackAt!) < _snackThrottle)
+    if (_lastSnackAt != null &&
+        now.difference(_lastSnackAt!) < _snackThrottle) {
       return;
+    }
     _lastSnackAt = now;
 
     Get.rawSnackbar(
@@ -272,8 +274,7 @@ class ItemDetailController extends GetxController {
       final local = await Session.readLoggedIn();
       if (local != null) {
         final dynamic rawId = local['id'] ?? local['user_id'] ?? 0;
-        final int idNum =
-            (rawId is int) ? rawId : int.tryParse('$rawId') ?? 0;
+        final int idNum = (rawId is int) ? rawId : int.tryParse('$rawId') ?? 0;
         final bool guestFlag = local['is_guest'] == true;
         final bool demoFlag = local['is_demo'] == true;
 
@@ -677,9 +678,7 @@ class ItemDetailController extends GetxController {
         await cart?.load();
 
         // 🔥 لا نظهر رسالة نجاح إطلاقاً لو الحساب تجريبي
-        if (!_isDemoUser(_userId, _isDemo)) {
-          
-        }
+        if (!_isDemoUser(_userId, _isDemo)) {}
         lastAddSuccess.value = true;
       } else {
         lastAddSuccess.value = false;
@@ -719,8 +718,8 @@ class ItemDetailController extends GetxController {
       if (m != null) {
         // 🆕 نقرأ rating أو avg_rating، ونحدّث فقط لو القيمة > 0
         final r = double.tryParse(
-                  '${m['rating'] ?? m['avg_rating'] ?? 0}',
-                ) ??
+              '${m['rating'] ?? m['avg_rating'] ?? 0}',
+            ) ??
             0.0;
 
         if (r > 0) {

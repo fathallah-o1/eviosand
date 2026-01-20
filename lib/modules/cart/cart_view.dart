@@ -397,7 +397,7 @@ class _CartItemCard extends StatelessWidget {
                     : Container(
                         width: 58,
                         height: 58,
-                        color: theme.colorScheme.surfaceVariant,
+                        color: theme.colorScheme.surfaceContainerHighest,
                       ),
               ),
               const SizedBox(width: 10),
@@ -700,7 +700,7 @@ class _AddonCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               child: imageUrl.isNotEmpty
                   ? Image.network(imageUrl, fit: BoxFit.cover)
-                  : Container(color: theme.colorScheme.surfaceVariant),
+                  : Container(color: theme.colorScheme.surfaceContainerHighest),
             ),
           ),
           Positioned(
@@ -812,7 +812,7 @@ class _SummaryBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final bgPanel = isDark ? theme.colorScheme.surfaceVariant : _light;
+    final bgPanel = isDark ? theme.colorScheme.surfaceContainerHighest : _light;
 
     return Container(
       decoration: BoxDecoration(

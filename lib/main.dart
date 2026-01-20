@@ -101,9 +101,7 @@ class EvorantaApp extends StatelessWidget {
     final lightTheme = baseLight.copyWith(
       scaffoldBackgroundColor: cream,
       canvasColor: cream,
-      dialogBackgroundColor: cream,
       colorScheme: baseLight.colorScheme.copyWith(
-        background: cream,
         surface: Colors.white,
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
@@ -115,6 +113,7 @@ class EvorantaApp extends StatelessWidget {
           TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
         },
       ),
+      dialogTheme: DialogThemeData(backgroundColor: cream),
     );
 
     // 🌙 ثيم ليلي مع نفس انتقالات iOS (الأيقونات لونها 0xFF6F3F17 داخل AppTheme.dark)
@@ -141,7 +140,7 @@ class EvorantaApp extends StatelessWidget {
 
         return MediaQuery(
           data: mq.copyWith(
-            textScaleFactor: safeTextScale,
+            textScaler: TextScaler.linear(safeTextScale),
           ),
           child: child ?? const SizedBox.shrink(),
         );

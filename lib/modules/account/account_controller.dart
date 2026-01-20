@@ -27,8 +27,10 @@ class AccountController extends GetxController {
     VoidCallback? onRetry,
   }) {
     final now = DateTime.now();
-    if (_lastSnackAt != null && now.difference(_lastSnackAt!) < _snackThrottle)
+    if (_lastSnackAt != null &&
+        now.difference(_lastSnackAt!) < _snackThrottle) {
       return;
+    }
     _lastSnackAt = now;
 
     Get.rawSnackbar(
@@ -81,8 +83,10 @@ class AccountController extends GetxController {
 
   void _showInfo(String msg, {String title = 'تنبيه'}) {
     final now = DateTime.now();
-    if (_lastSnackAt != null && now.difference(_lastSnackAt!) < _snackThrottle)
+    if (_lastSnackAt != null &&
+        now.difference(_lastSnackAt!) < _snackThrottle) {
       return;
+    }
     _lastSnackAt = now;
 
     Get.rawSnackbar(

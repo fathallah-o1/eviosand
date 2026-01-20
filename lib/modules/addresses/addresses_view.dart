@@ -78,9 +78,9 @@ class AddressesView extends StatelessWidget {
         floatingActionButton: Obx(() {
           // ✅✅ التعديل المهم:
           // نجبر Obx يقرأ Rx دائمًا حتى لو pickMode=true (لأن OR تعمل short-circuit)
-          final _guest = c.isGuest.value;
+          final guest = c.isGuest.value;
 
-          if (c.pickMode || _guest) {
+          if (c.pickMode || guest) {
             return const SizedBox.shrink();
           }
 
@@ -237,7 +237,6 @@ class AddressesView extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
-
                   OutlinedButton.icon(
                     onPressed: () async {
                       final currLat = double.tryParse(lat.text.trim());
@@ -273,7 +272,6 @@ class AddressesView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-
                   _LabeledField(
                     label: 'اسم العنوان',
                     controller: label,
@@ -284,7 +282,6 @@ class AddressesView extends StatelessWidget {
                     controller: desc,
                     maxLines: 2,
                   ),
-
                   Row(
                     children: [
                       Expanded(
@@ -306,7 +303,6 @@ class AddressesView extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('تعيين كعنوان افتراضي'),
@@ -314,7 +310,6 @@ class AddressesView extends StatelessWidget {
                     onChanged: (v) => isDefault = v,
                     activeThumbColor: _brown,
                   ),
-
                   const SizedBox(height: 10),
                   Obx(
                     () => ElevatedButton(

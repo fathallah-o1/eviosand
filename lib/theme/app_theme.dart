@@ -117,7 +117,7 @@ class AppTheme {
       ),
 
       cardColor: darkSurface,
-      dialogBackgroundColor: darkSurface,
+      dialogTheme: DialogThemeData(backgroundColor: darkSurface),
     );
   }
 }
