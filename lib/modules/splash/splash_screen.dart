@@ -1,4 +1,3 @@
-// lib/modules/splash/splash_view.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -86,7 +85,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color.fromARGB(255, 0, 0, 0),
+        backgroundColor: const Color.fromARGB(255, 253, 252, 252),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -95,14 +94,28 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                 scale: _logoScale,
                 child: FadeTransition(
                   opacity: _logoFade,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(60),
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      width: 120,
-                      height: 120,
-                      color: brand,
-                      colorBlendMode: BlendMode.srcIn,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(60),
+                      boxShadow: [
+                        BoxShadow(
+                          color: brand.withOpacity(0.25),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(60),
+                      child: Image.asset(
+                        'assets/images/ev.jpg',
+                        width: 120,
+                        height: 120,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
+                      ),
                     ),
                   ),
                 ),
@@ -113,9 +126,10 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
                 child: FadeTransition(
                   opacity: _nameFade,
                   child: const Text(
-                    'EVORANTA',
+                    'مطعم ايفورونتا EVORANTA Restaurant',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Colors.black,
                       fontSize: 26,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.3,

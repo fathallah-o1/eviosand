@@ -41,14 +41,10 @@ class ItemDetailView extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final Color bgColor =
-        isDark ? theme.scaffoldBackgroundColor : pageBg;
-    final Color bottomBarColor =
-        isDark ? theme.cardColor : Colors.white;
-    final Color bottomShadowColor =
-        Colors.black.withOpacity(isDark ? 0.5 : 0.12);
-    final Color totalTextColor =
-        isDark ? Colors.white : Colors.black87;
+    final Color bgColor = isDark ? theme.scaffoldBackgroundColor : pageBg;
+    final Color bottomBarColor = isDark ? theme.cardColor : Colors.white;
+    final Color bottomShadowColor = Colors.black.withOpacity(isDark ? 0.5 : 0.12);
+    final Color totalTextColor = isDark ? Colors.white : Colors.black87;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -107,10 +103,7 @@ class ItemDetailView extends StatelessWidget {
                             : const Color(0xFFF7F2EC),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: (isDark
-                                  ? Colors.white70
-                                  : Colors.brown)
-                              .withOpacity(0.06),
+                          color: (isDark ? Colors.white70 : Colors.brown).withOpacity(0.06),
                         ),
                       ),
                       child: CheckboxListTile(
@@ -118,24 +111,19 @@ class ItemDetailView extends StatelessWidget {
                         onChanged: (_) => c.toggleAddition(i),
                         controlAffinity: ListTileControlAffinity.leading,
                         dense: true,
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 12),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                         title: Text(
                           a.name,
                           style: TextStyle(
                             fontWeight: FontWeight.w500,
-                            color: isDark
-                                ? Colors.white
-                                : Colors.black87,
+                            color: isDark ? Colors.white : Colors.black87,
                           ),
                         ),
                         secondary: a.price > 0
                             ? Text(
                                 '${a.price.toStringAsFixed(0)} د.ل',
                                 style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.black54,
+                                  color: isDark ? Colors.white70 : Colors.black54,
                                   fontSize: 13,
                                 ),
                               )
@@ -183,10 +171,7 @@ class ItemDetailView extends StatelessWidget {
                             : const Color(0xFFF1E9E0),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: (isDark
-                                  ? Colors.white70
-                                  : Colors.brown)
-                              .withOpacity(0.05),
+                          color: (isDark ? Colors.white70 : Colors.brown).withOpacity(0.05),
                         ),
                       ),
                       child: CheckboxListTile(
@@ -194,15 +179,12 @@ class ItemDetailView extends StatelessWidget {
                         onChanged: (_) => c.toggleRemoval(i),
                         controlAffinity: ListTileControlAffinity.leading,
                         dense: true,
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 12),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                         title: Text(
                           r.name,
                           style: TextStyle(
                             fontWeight: FontWeight.w500,
-                            color: isDark
-                                ? Colors.white
-                                : Colors.black87,
+                            color: isDark ? Colors.white : Colors.black87,
                           ),
                         ),
                       ),
@@ -234,8 +216,7 @@ class ItemDetailView extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             decoration: BoxDecoration(
               color: bottomBarColor,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(18)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
               boxShadow: [
                 BoxShadow(
                   color: bottomShadowColor,
@@ -287,8 +268,7 @@ class ItemDetailView extends StatelessWidget {
                         vertical: 12,
                       ),
                     ),
-                    onPressed:
-                        disabled ? null : () => _onAddToCart(context, c),
+                    onPressed: disabled ? null : () => _onAddToCart(context, c),
                     icon: _adding.value
                         ? const SizedBox(
                             width: 18,
@@ -362,8 +342,7 @@ class ItemDetailView extends StatelessWidget {
       await showModalBottomSheet(
         context: context,
         backgroundColor: Colors.transparent,
-        builder: (_) =>
-            _AddedSheet(onGoCart: () => Get.toNamed('/cart')),
+        builder: (_) => _AddedSheet(onGoCart: () => Get.toNamed('/cart')),
       );
     } finally {
       _adding.value = false;
@@ -379,6 +358,51 @@ class _HeaderImage extends StatelessWidget {
   final ItemModel item;
   final VoidCallback onBack;
 
+  void _openFullImage(BuildContext context) {
+    if (item.imageUrl.isEmpty) return;
+
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.92),
+      builder: (_) {
+        return GestureDetector(
+          onTap: () => Get.back(), // 👈 عند النقر مرة ثانية ترجع مثل ما كانت
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: Center(
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 4,
+                child: Hero(
+                  tag: 'item_image_${item.id}',
+                  child: Image.network(
+                    item.imageUrl,
+                    fit: BoxFit.contain,
+                    width: double.infinity,
+                    height: double.infinity,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return const Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      );
+                    },
+                    errorBuilder: (_, __, ___) => const Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white,
+                        size: 70,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -392,9 +416,7 @@ class _HeaderImage extends StatelessWidget {
         builder: (context, snapshot) {
           // لو لسه يحمل → نعتبره مخفي (true) عشان ما يطلعش الزر فجأة
           final bool hideFav =
-              snapshot.connectionState != ConnectionState.done
-                  ? true
-                  : (snapshot.data ?? true);
+              snapshot.connectionState != ConnectionState.done ? true : (snapshot.data ?? true);
 
           return Stack(
             children: [
@@ -403,11 +425,29 @@ class _HeaderImage extends StatelessWidget {
                 height: 250,
                 width: double.infinity,
                 child: item.imageUrl.isNotEmpty
-                    ? Image.network(item.imageUrl, fit: BoxFit.cover)
+                    ? GestureDetector(
+                        onTap: () => _openFullImage(context),
+                        child: Hero(
+                          tag: 'item_image_${item.id}',
+                          child: Image.network(
+                            item.imageUrl,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: 250,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: isDark ? theme.cardColor : const Color(0xFFF0ECE7),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                size: 50,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
                     : Container(
-                        color: isDark
-                            ? theme.cardColor
-                            : const Color(0xFFF0ECE7),
+                        color: isDark ? theme.cardColor : const Color(0xFFF0ECE7),
                       ),
               ),
 
@@ -434,8 +474,7 @@ class _HeaderImage extends StatelessWidget {
                 top: 40,
                 right: 12,
                 child: CircleAvatar(
-                  backgroundColor:
-                      isDark ? theme.cardColor : Colors.white,
+                  backgroundColor: isDark ? theme.cardColor : Colors.white,
                   child: IconButton(
                     icon: const Icon(
                       Icons.arrow_back_ios_new_rounded,
@@ -455,13 +494,10 @@ class _HeaderImage extends StatelessWidget {
                     final fav = Get.find<FavoritesController>();
                     final isFav = fav.favIds.contains(item.id);
                     return CircleAvatar(
-                      backgroundColor:
-                          isDark ? theme.cardColor : Colors.white,
+                      backgroundColor: isDark ? theme.cardColor : Colors.white,
                       child: IconButton(
                         icon: Icon(
-                          isFav
-                              ? Icons.favorite
-                              : Icons.favorite_border,
+                          isFav ? Icons.favorite : Icons.favorite_border,
                           color: isFav ? Colors.red : ItemDetailView.brown,
                         ),
                         onPressed: () => fav.toggle(item.id),
@@ -516,16 +552,34 @@ class _TitlePrice extends StatelessWidget {
     final rem = it.remaining;
     final out = it.outOfStock;
 
-    final Color nameColor =
-        isDark ? Colors.white : Colors.black87;
-    final Color subtitleColor =
-        isDark ? Colors.white70 : Colors.black54;
+    final Color nameColor = isDark ? Colors.white : Colors.black87;
+    final Color subtitleColor = isDark ? Colors.white70 : Colors.black54;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // ✅ الاسم يمين، والسعر يسار
         Row(
           children: [
+            Expanded(
+              child: SizedBox(
+                height: 46, // ✅ ثابت (سطرين مريحين)
+                child: Text(
+                  it.name,
+                  textAlign: TextAlign.right, // ✅ يمين
+                  maxLines: 2, // ✅ يكمل تحت بشكل مرتب
+                  softWrap: true,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    height: 1.15,
+                    color: nameColor,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
             Text(
               '${it.price.toStringAsFixed(0)} د.ل',
               style: const TextStyle(
@@ -534,43 +588,38 @@ class _TitlePrice extends StatelessWidget {
                 color: ItemDetailView.brown,
               ),
             ),
-            const Spacer(),
-            Expanded(
-              child: Text(
-                it.name,
-                textAlign: TextAlign.left,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 18,
-                  color: nameColor,
-                ),
-              ),
-            ),
           ],
         ),
+
         const SizedBox(height: 6),
+
+        // ✅ التقييم (وممكن غير متاح) على اليسار
         Row(
           children: [
-            const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
-            const SizedBox(width: 4),
-            Text(
-              r > 0 ? r.toStringAsFixed(1) : 'الأعلى تقييماً',
-              style: TextStyle(color: subtitleColor),
-            ),
             const Spacer(),
-            if (q != null && !out) const SizedBox.shrink(),
-            if (out)
-              const Text(
-                ' • غير متاح',
-                style: TextStyle(
-                  color: Colors.red,
-                  fontWeight: FontWeight.w800,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
+                const SizedBox(width: 4),
+                Text(
+                  r > 0 ? r.toStringAsFixed(1) : 'الأعلى تقييماً',
+                  style: TextStyle(color: subtitleColor),
                 ),
-              ),
+                if (q != null && !out) const SizedBox.shrink(),
+                if (out)
+                  const Text(
+                    ' • غير متاح',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
+
         if (it.description.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
@@ -584,6 +633,8 @@ class _TitlePrice extends StatelessWidget {
     );
   }
 }
+
+// ====== باقي الكود كما هو (بدون حذف) ======
 
 class _EmptyLine extends StatelessWidget {
   const _EmptyLine(this.text);
@@ -626,11 +677,9 @@ class _QtyStepper extends StatelessWidget {
     final canPlus = max == null || value.value < max!;
     final canMinus = value.value > 1;
 
-    final Color bgColor = isDark
-        ? theme.cardColor.withOpacity(0.4)
-        : const Color(0xFFF0ECE7);
-    final Color numberColor =
-        isDark ? Colors.white : Colors.black87;
+    final Color bgColor =
+        isDark ? theme.cardColor.withOpacity(0.4) : const Color(0xFFF0ECE7);
+    final Color numberColor = isDark ? Colors.white : Colors.black87;
 
     return Container(
       height: 42,
@@ -668,9 +717,8 @@ class _QtyStepper extends StatelessWidget {
     final Color bgColor = disabled
         ? (isDark ? Colors.white10 : const Color(0xFFE6E2DD))
         : (isDark ? theme.cardColor : Colors.white);
-    final Color iconColor = disabled
-        ? (isDark ? Colors.white38 : Colors.black38)
-        : ItemDetailView.brown;
+    final Color iconColor =
+        disabled ? (isDark ? Colors.white38 : Colors.black38) : ItemDetailView.brown;
 
     return InkWell(
       onTap: onTap,
@@ -706,8 +754,7 @@ class _AddedSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final Color cardColor =
-        isDark ? theme.cardColor : Colors.white;
+    final Color cardColor = isDark ? theme.cardColor : Colors.white;
 
     return Container(
       margin: const EdgeInsets.all(12),
@@ -743,9 +790,7 @@ class _AddedSheet extends StatelessWidget {
                   onPressed: () => Get.back(),
                   style: OutlinedButton.styleFrom(
                     side: BorderSide(
-                      color: (isDark
-                              ? Colors.white70
-                              : const Color(0xFFB08A6B)),
+                      color: (isDark ? Colors.white70 : const Color(0xFFB08A6B)),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -806,8 +851,7 @@ class _RatingSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final Color textColor =
-        isDark ? Colors.white : Colors.black87;
+    final Color textColor = isDark ? Colors.white : Colors.black87;
 
     return Obx(() {
       final avg = c.avgRating.value;
@@ -817,7 +861,6 @@ class _RatingSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // المتوسط الحالي + نجوم المتوسّط
           Row(
             children: [
               if (avg > 0) ...[
@@ -831,8 +874,7 @@ class _RatingSection extends StatelessWidget {
                   ),
                 ),
               ] else ...[
-                const Icon(Icons.star_rounded,
-                    color: Colors.amber, size: 20),
+                const Icon(Icons.star_rounded, color: Colors.amber, size: 20),
                 const SizedBox(width: 6),
                 Text(
                   'لم يتم تقييمه بعد',
@@ -846,7 +888,6 @@ class _RatingSection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
 
-          // اختيار النجوم (تقييمك أنت)
           Row(
             children: List.generate(5, (i) {
               final idx = i + 1;
@@ -856,9 +897,7 @@ class _RatingSection extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
                   child: Icon(
-                    filled
-                        ? Icons.star_rounded
-                        : Icons.star_border_rounded,
+                    filled ? Icons.star_rounded : Icons.star_border_rounded,
                     color: Colors.amber,
                     size: 28,
                   ),
@@ -870,13 +909,10 @@ class _RatingSection extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          // زر إرسال
           Align(
             alignment: Alignment.centerLeft,
             child: ElevatedButton.icon(
-              onPressed: busy
-                  ? null
-                  : () => c.submitRating(noteCtrl.text.trim()),
+              onPressed: busy ? null : () => c.submitRating(noteCtrl.text.trim()),
               icon: busy
                   ? const SizedBox(
                       width: 18,
@@ -895,8 +931,7 @@ class _RatingSection extends StatelessWidget {
                 style: const TextStyle(color: Colors.white),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    busy ? Colors.grey : const Color(0xFF6F3F17),
+                backgroundColor: busy ? Colors.grey : const Color(0xFF6F3F17),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -908,14 +943,12 @@ class _RatingSection extends StatelessWidget {
             ),
           ),
 
-          // رسالة حالة (نجاح/فشل) إن وجدت
           if (c.ratingMsg.value.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               c.ratingMsg.value,
               style: TextStyle(
-                color: c.ratingMsg.value.contains('خطأ') ||
-                        c.ratingMsg.value.contains('تعذّر')
+                color: c.ratingMsg.value.contains('خطأ') || c.ratingMsg.value.contains('تعذّر')
                     ? Colors.red
                     : Colors.green,
                 fontWeight: FontWeight.w600,
@@ -931,7 +964,6 @@ class _RatingSection extends StatelessWidget {
   }
 }
 
-/// ⭐ عرض نجوم "متوسط التقييم" بناءً على القيمة الحقيقية avg
 class _AvgStars extends StatelessWidget {
   const _AvgStars({required this.avg});
   final double avg;
@@ -978,16 +1010,11 @@ class _CommentsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final Color titleColor =
-        isDark ? Colors.white : Colors.black87;
-    final Color countColor =
-        isDark ? Colors.white70 : Colors.black54;
-    final Color boxBg =
-        isDark ? theme.cardColor.withOpacity(0.5) : const Color(0xFFF0ECE7);
-    final Color borderColor =
-        isDark ? Colors.white30 : const Color(0xFFE0D6CC);
-    final Color hintColor =
-        isDark ? Colors.white54 : Colors.black54;
+    final Color titleColor = isDark ? Colors.white : Colors.black87;
+    final Color countColor = isDark ? Colors.white70 : Colors.black54;
+    final Color boxBg = isDark ? theme.cardColor.withOpacity(0.5) : const Color(0xFFF0ECE7);
+    final Color borderColor = isDark ? Colors.white30 : const Color(0xFFE0D6CC);
+    final Color hintColor = isDark ? Colors.white54 : Colors.black54;
 
     return Obx(() {
       final loading = c.loadingComments.value;
@@ -1038,10 +1065,8 @@ class _CommentsSection extends StatelessWidget {
           ),
           const SizedBox(height: 6),
 
-          // صندوق كتابة تعليق
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: boxBg,
               borderRadius: BorderRadius.circular(14),
@@ -1077,17 +1102,14 @@ class _CommentsSection extends StatelessWidget {
                             return;
                           }
                           await c.submitComment(text);
-                          // لو نجح (ما فيش خطأ) فهيتم التحديث من الكنترولر
                           commentCtrl.clear();
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        busy ? Colors.grey : ItemDetailView.brown,
+                    backgroundColor: busy ? Colors.grey : ItemDetailView.brown,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                   child: busy
                       ? const SizedBox(
@@ -1118,8 +1140,7 @@ class _CommentsSection extends StatelessWidget {
               ),
             )
           else if (list.isEmpty)
-            const _EmptyLine(
-                'لا توجد تعليقات بعد، كن أول من يشارك رأيه 👍')
+            const _EmptyLine('لا توجد تعليقات بعد، كن أول من يشارك رأيه 👍')
           else
             Column(
               children: list.map((cm) => _CommentCard(cm)).toList(),
@@ -1145,29 +1166,21 @@ class _CommentCard extends StatelessWidget {
     String subtitle = '';
     if (c.createdAt != null) {
       final d = c.createdAt!;
-      subtitle =
-          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      subtitle = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     }
 
-    // نجيب الكنترولر لنعرف الـ userId الحالي
     final ctrl = Get.find<ItemDetailController>();
     final currentUserId = ctrl.currentUserId;
-    final bool canModify =
-        currentUserId != null && currentUserId == c.userId;
+    final bool canModify = currentUserId != null && currentUserId == c.userId;
 
-    final Color cardColor =
-        isDark ? theme.cardColor : Colors.white;
-    final Color nameColor =
-        isDark ? Colors.white : Colors.black87;
-    final Color dateColor =
-        isDark ? Colors.white60 : Colors.black45;
-    final Color commentColor =
-        isDark ? Colors.white70 : Colors.black87;
+    final Color cardColor = isDark ? theme.cardColor : Colors.white;
+    final Color nameColor = isDark ? Colors.white : Colors.black87;
+    final Color dateColor = isDark ? Colors.white60 : Colors.black45;
+    final Color commentColor = isDark ? Colors.white70 : Colors.black87;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
-      padding:
-          const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(12),
@@ -1186,9 +1199,7 @@ class _CommentCard extends StatelessWidget {
             radius: 16,
             backgroundColor: const Color(0xFF6F3F17),
             child: Text(
-              c.userName.isNotEmpty
-                  ? c.userName.characters.first.toUpperCase()
-                  : 'ز',
+              c.userName.isNotEmpty ? c.userName.characters.first.toUpperCase() : 'ز',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 14,
@@ -1199,8 +1210,7 @@ class _CommentCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
@@ -1218,8 +1228,7 @@ class _CommentCard extends StatelessWidget {
                     ),
                     if (subtitle.isNotEmpty)
                       Padding(
-                        padding:
-                            const EdgeInsets.only(left: 4.0),
+                        padding: const EdgeInsets.only(left: 4.0),
                         child: Text(
                           subtitle,
                           style: TextStyle(
@@ -1228,8 +1237,6 @@ class _CommentCard extends StatelessWidget {
                           ),
                         ),
                       ),
-
-                    // أزرار تعديل/حذف تظهر فقط لصاحب التعليق
                     if (canModify) ...[
                       IconButton(
                         icon: const Icon(
@@ -1238,20 +1245,15 @@ class _CommentCard extends StatelessWidget {
                           color: Color(0xFF6F3F17),
                         ),
                         onPressed: () {
-                          final txtController =
-                              TextEditingController(
-                                  text: c.comment);
+                          final txtController = TextEditingController(text: c.comment);
                           Get.dialog(
                             AlertDialog(
-                              title:
-                                  const Text('تعديل التعليق'),
+                              title: const Text('تعديل التعليق'),
                               content: TextField(
                                 controller: txtController,
                                 maxLines: 3,
-                                decoration:
-                                    const InputDecoration(
-                                  hintText:
-                                      'اكتب النص المعدّل هنا...',
+                                decoration: const InputDecoration(
+                                  hintText: 'اكتب النص المعدّل هنا...',
                                 ),
                               ),
                               actions: [
@@ -1261,17 +1263,13 @@ class _CommentCard extends StatelessWidget {
                                 ),
                                 TextButton(
                                   onPressed: () {
-                                    final newText =
-                                        txtController.text
-                                            .trim();
+                                    final newText = txtController.text.trim();
                                     if (newText.isEmpty) {
                                       return;
                                     }
                                     Get.back();
-                                    final ctrl2 = Get.find<
-                                        ItemDetailController>();
-                                    ctrl2.editComment(
-                                        c.id, newText);
+                                    final ctrl2 = Get.find<ItemDetailController>();
+                                    ctrl2.editComment(c.id, newText);
                                   },
                                   child: const Text('حفظ'),
                                 ),
@@ -1290,15 +1288,13 @@ class _CommentCard extends StatelessWidget {
                         onPressed: () {
                           Get.defaultDialog(
                             title: 'حذف التعليق',
-                            middleText:
-                                'هل تريد حذف هذا التعليق؟',
+                            middleText: 'هل تريد حذف هذا التعليق؟',
                             textCancel: 'لا',
                             textConfirm: 'نعم',
                             confirmTextColor: Colors.white,
                             onConfirm: () {
                               Get.back();
-                              final ctrl2 = Get.find<
-                                  ItemDetailController>();
+                              final ctrl2 = Get.find<ItemDetailController>();
                               ctrl2.deleteComment(c.id);
                             },
                           );

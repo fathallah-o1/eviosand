@@ -2,7 +2,7 @@ name: iforenta_app_2
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.0+2
+version: 1.0.0+5
 
 
 environment:
@@ -18,7 +18,7 @@ dependencies:
 
 
   cupertino_icons: ^1.0.8
-  connectivity_plus: ^5.0.2
+  connectivity_plus: ^6.0.3
   dio: ^5.9.0
   get: ^4.6.6
   http: ^1.2.2
@@ -51,18 +51,18 @@ dev_dependencies:
 flutter_icons:
   android: true
   ios: true
-  image_path: "assets/images/logo.png"
+  image_path: "assets/images/ev.jpg"
   remove_alpha_ios: true
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/logo.png
+    - assets/images/ev.jpg
     # ✅ إضافة مجلد شعارات الدفع (يشمل كل الصور داخله تلقائياً)
     - assets/pay/
 
 package_rename_config:
   android:
-    app_name: "EVORANTA"
+    app_name: "EVORANTA Restaurant"
     package_name: "com.brainware.evoranta.user"
 

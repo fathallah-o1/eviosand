@@ -8,7 +8,9 @@ class ConnectionController extends GetxController {
   static const String noConnectionRoute = '/no_connection';
 
   final Connectivity _connectivity = Connectivity();
-  StreamSubscription<ConnectivityResult>? _sub;
+
+  // ✅ التغيير هنا: صار Stream يرجّع List<ConnectivityResult>
+  StreamSubscription<List<ConnectivityResult>>? _sub;
 
   @override
   void onInit() {
@@ -16,15 +18,35 @@ class ConnectionController extends GetxController {
     _initConnectivity();
   }
 
+  /// ✅ التغيير هنا: تحويل List<ConnectivityResult> إلى ConnectivityResult واحد
+  ConnectivityResult _pickResult(List<ConnectivityResult> results) {
+    // لو فاضية اعتبره none
+    if (results.isEmpty) return ConnectivityResult.none;
+
+    // لو فيها none فقط → Offline
+    if (results.length == 1 && results.first == ConnectivityResult.none) {
+      return ConnectivityResult.none;
+    }
+
+    // لو فيها أكثر من نوع، اختر أول قيمة ليست none
+    return results.firstWhere(
+      (r) => r != ConnectivityResult.none,
+      orElse: () => ConnectivityResult.none,
+    );
+  }
+
   /// فحص أولي + تشغيل الاستماع لأي تغيّر في الاتصال
   Future<void> _initConnectivity() async {
     try {
-      // فحص أولي
-      final ConnectivityResult result = await _connectivity.checkConnectivity();
+      // ✅ فحص أولي (صار يرجّع List)
+      final List<ConnectivityResult> results =
+          await _connectivity.checkConnectivity();
+      final ConnectivityResult result = _pickResult(results);
       _handleStatus(result);
 
-      // متابعة التغيّر في الاتصال
-      _sub = _connectivity.onConnectivityChanged.listen((result) {
+      // ✅ متابعة التغيّر في الاتصال (صار يرجّع List)
+      _sub = _connectivity.onConnectivityChanged.listen((results) {
+        final ConnectivityResult result = _pickResult(results);
         _handleStatus(result);
       });
     } catch (_) {
@@ -58,7 +80,10 @@ class ConnectionController extends GetxController {
 
   /// زر "إعادة المحاولة" في شاشة no_connection
   Future<void> retryConnection() async {
-    final ConnectivityResult result = await _connectivity.checkConnectivity();
+    // ✅ صار يرجّع List
+    final List<ConnectivityResult> results =
+        await _connectivity.checkConnectivity();
+    final ConnectivityResult result = _pickResult(results);
     _handleStatus(result);
   }
 

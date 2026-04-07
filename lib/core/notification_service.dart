@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io'; // ✅ إضافة: نحتاج Platform.isIOS / isAndroid
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -42,6 +43,19 @@ class NotificationService {
     // طلب سماح بالإشعارات
     await _requestPermission();
 
+    // ✅ iOS: لازم ننتظر APNs Token قبل getToken()
+    if (Platform.isIOS) {
+      final ok = await _ensureApnsTokenReady();
+      if (!ok) {
+        if (kDebugMode) {
+          debugPrint(
+              '⚠️ APNs token not ready on iOS. Skipping getToken to avoid crash.');
+        }
+        _initialized = true; // نخلي الخدمة "مفعلة" بدون كسر التطبيق
+        return;
+      }
+    }
+
     // الاستماع للرسائل في foreground
     FirebaseMessaging.onMessage.listen(showFlutterNotification);
 
@@ -60,7 +74,7 @@ class NotificationService {
     }
 
     // الحصول على التوكن وحفظه في السيرفر
-    final token = await _messaging.getToken();
+    final token = await _safeGetFcmToken();
     if (kDebugMode) {
       debugPrint('📲 FCM Token: $token');
     }
@@ -76,8 +90,16 @@ class NotificationService {
       '@mipmap/ic_launcher', // تأكد أن عندك أيقونة
     );
 
+    // ✅ iOS settings
+    const iosSettings = DarwinInitializationSettings(
+      requestAlertPermission: false, // لأننا نطلبها من FirebaseMessaging
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+
     const initSettings = InitializationSettings(
       android: androidSettings,
+      iOS: iosSettings,
     );
 
     // 🆕 لما يضغط على الإشعار المحلي
@@ -104,14 +126,50 @@ class NotificationService {
     }
   }
 
+  /// ✅ iOS: ننتظر APNs Token قبل getToken()
+  static Future<bool> _ensureApnsTokenReady() async {
+    try {
+      await _messaging.setAutoInitEnabled(true);
+    } catch (_) {}
+
+    String? apnsToken;
+
+    for (int i = 0; i < 12; i++) {
+      apnsToken = await _messaging.getAPNSToken();
+      if (apnsToken != null && apnsToken.isNotEmpty) {
+        if (kDebugMode) debugPrint('✅ APNs Token ready');
+        return true;
+      }
+      await Future.delayed(const Duration(milliseconds: 700));
+    }
+
+    if (kDebugMode) {
+      debugPrint(
+          '❌ APNs Token is still null (likely Simulator or missing iOS push setup)');
+    }
+    return false;
+  }
+
+  /// ✅ getToken بطريقة آمنة حتى لو صار Exception
+  static Future<String?> _safeGetFcmToken() async {
+    try {
+      return await _messaging.getToken();
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('❌ getToken error: $e\n$st');
+      }
+      return null;
+    }
+  }
+
   /// إظهار الإشعار محلياً (Foreground + Background)
   static Future<void> showFlutterNotification(RemoteMessage message) async {
     final notification = message.notification;
-    final android = notification?.android;
 
     // لو الإشعار فاضي نتجاهلو
-    if (notification == null || android == null) return;
+    if (notification == null) return;
 
+    // ✅ Android channel
     const androidDetails = AndroidNotificationDetails(
       'evoranta_general', // ID القناة
       'الاشعارات العامة', // اسم القناة
@@ -120,8 +178,16 @@ class NotificationService {
       priority: Priority.high,
     );
 
+    // ✅ iOS details
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+
     const details = NotificationDetails(
       android: androidDetails,
+      iOS: iosDetails,
     );
 
     await _fln.show(
@@ -151,7 +217,8 @@ class NotificationService {
         body: {
           'user_id': userId,
           'fcm_token': token,
-          'platform': 'android',
+          // ✅ platform صح حسب الجهاز
+          'platform': Platform.isIOS ? 'ios' : 'android',
         },
       );
 

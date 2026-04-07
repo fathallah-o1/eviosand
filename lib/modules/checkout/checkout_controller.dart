@@ -43,6 +43,60 @@ class CheckoutController extends GetxController {
 
   int? _userId;
 
+  // ===================== (NEW) Remote Payment Config =====================
+  /// يتحكم فيها الأدمن: تفعيل/تعطيل الدفع الإلكتروني + تحديد البوابات المسموحة
+  final onlineEnabled = false.obs;
+  final enabledGateways = <String>[].obs;
+  final isLoadingPaymentConfig = false.obs;
+
+  static const String _paymentConfigUrl =
+      'https://evoranta.ly/api/settings/payment_config.php';
+
+  bool isGatewayEnabled(String key) {
+    if (key == 'cash') return true;
+    return enabledGateways.contains(key);
+  }
+
+  Future<void> fetchPaymentConfig() async {
+    if (isLoadingPaymentConfig.value) return;
+    isLoadingPaymentConfig.value = true;
+
+    try {
+      final r = await http
+          .get(Uri.parse(_paymentConfigUrl))
+          .timeout(const Duration(seconds: 20));
+
+      final decoded = jsonDecode(r.body);
+      if (decoded is Map && decoded['ok'] == true) {
+        final online = decoded['online_enabled'];
+        onlineEnabled.value = (online == 1 || online == true);
+
+        final list = decoded['enabled_gateways'];
+        final gw = (list is List)
+            ? list.map((e) => e.toString()).toList()
+            : <String>[];
+        enabledGateways.assignAll(gw);
+
+        // ✅ حماية: لو الأونلاين مقفول نخلي المستخدم كاش فقط
+        if (!onlineEnabled.value) {
+          payment.value = 0;
+          gatewayKey.value = 'cash';
+        }
+
+        // ✅ حماية: لو البوابة المختارة مقفولة (حتى لو الأونلاين مفتوح)
+        if (payment.value == 1 && !isGatewayEnabled(gatewayKey.value)) {
+          payment.value = 0;
+          gatewayKey.value = 'cash';
+        }
+      }
+    } catch (_) {
+      // لا نكسر التطبيق لو فشل الجلب — نترك القيم كما هي
+    } finally {
+      isLoadingPaymentConfig.value = false;
+    }
+  }
+  // =================== (END NEW) Remote Payment Config ===================
+
   // ───────── رسائل Snackbar ─────────
 
   DateTime? _lastSnackAt;
@@ -58,9 +112,7 @@ class CheckoutController extends GetxController {
   }) {
     final now = DateTime.now();
     if (_lastSnackAt != null &&
-        now.difference(_lastSnackAt!) < _snackThrottle) {
-      return;
-    }
+        now.difference(_lastSnackAt!) < _snackThrottle) return;
     _lastSnackAt = now;
 
     Get.rawSnackbar(
@@ -203,7 +255,8 @@ class CheckoutController extends GetxController {
       }
 
       final pay = data['payment'];
-      final payInt = (pay is num) ? pay.toInt() : int.tryParse('${pay ?? ''}');
+      final payInt =
+          (pay is num) ? pay.toInt() : int.tryParse('${pay ?? ''}');
       if (payInt != null && (payInt == 0 || payInt == 1)) {
         payment.value = payInt;
       }
@@ -317,6 +370,9 @@ class CheckoutController extends GetxController {
 
     // 👈 في الأخير، نحاول نرجّع مسودة قديمة لو موجودة
     await _loadCheckoutFromCache();
+
+    // ✅ (NEW) بعد تحميل الكاش: نطبق إعدادات الدفع القادمة من الأدمن
+    await fetchPaymentConfig();
   }
 
   String? req(String? v, String label) {
@@ -442,10 +498,8 @@ class CheckoutController extends GetxController {
         params: {
           'dest_lat': lat.toString(),
           'dest_lng': lng.toString(),
-          if (pickupLat.value != null)
-            'pickup_lat': pickupLat.value!.toString(),
-          if (pickupLng.value != null)
-            'pickup_lng': pickupLng.value!.toString(),
+          if (pickupLat.value != null) 'pickup_lat': pickupLat.value!.toString(),
+          if (pickupLng.value != null) 'pickup_lng': pickupLng.value!.toString(),
         },
       );
 
@@ -473,13 +527,13 @@ class CheckoutController extends GetxController {
   /// ✅ Production الحقيقي عندك يشتغل عبر Proxy على evoranta.ly (HTTPS + mTLS من السيرفر)
   static const String _mitfBaseDirect =
       'https://yussor-pay-online.mitflink.ly:40120/YusorOnline'; // (موجود كمرجع فقط)
-  static const String _mitfBaseProxy = 'https://evoranta.ly/payments/mitf';
+  static const String _mitfBaseProxy =
+      'https://evoranta.ly/payments/mitf';
 
   /// ✅ في الإنتاج: لازم يكون true (لأن Flutter ما يقدرش يعمل mTLS بالشهادة اللي عند السيرفر)
   static const bool _viaProxy = true;
 
   /// ⚠️ كانت بيانات اختبار — نخليها موجودة “بدون حذف” لكن ما نستخدمها في Production
-  // ignore: unused_field
   static const _merchantCreds = {
     'userId': 0,
     'pin': '',
@@ -488,7 +542,6 @@ class CheckoutController extends GetxController {
   };
 
   /// ⚠️ كانت بيانات اختبار — نخليها موجودة “بدون حذف” لكن ما نستخدمها في Production
-  // ignore: unused_field
   static const _posCreds = {
     'userId': 0,
     'pin': '',
@@ -566,8 +619,9 @@ class CheckoutController extends GetxController {
     final inner = content['content'];
     if (inner is Map) {
       final innerMap = inner.cast<String, dynamic>();
-      final nested =
-          innerMap['value'] ?? innerMap['token'] ?? innerMap['access_token'];
+      final nested = innerMap['value'] ??
+          innerMap['token'] ??
+          innerMap['access_token'];
       if (nested != null) return nested.toString();
     }
 
@@ -612,8 +666,7 @@ class CheckoutController extends GetxController {
     }
   }
 
-  Future<(bool ok, String msg, Map<String, dynamic> content)>
-      _mitfSignin() async {
+  Future<(bool ok, String msg, Map<String, dynamic> content)> _mitfSignin() async {
     final url = _endpoint('Signin');
 
     /// ✅ Production: السيرفر يعتمد على ENV + mTLS
@@ -706,13 +759,33 @@ class CheckoutController extends GetxController {
 
     final res = await _httpJsonPost(url, body);
 
-    final ok = _isOk(res);
-    final msg = _firstMessage(
-      res,
-      fallback: ok ? 'تمت عملية الدفع' : 'فشل إكمال العملية',
-    );
+    if (kDebugMode) {
+      debugPrint('MITF CompleteSession => $res');
+    }
 
-    return (ok, msg);
+    final rawMsg = _firstMessage(
+      res,
+      fallback: 'فشل إتمام عملية الدفع',
+    ).toLowerCase();
+
+    /// ❌ رفض صريح لأي خطأ متعلق بالـ OTP
+    if (rawMsg.contains('otp') ||
+        rawMsg.contains('رمز') ||
+        rawMsg.contains('invalid') ||
+        rawMsg.contains('wrong') ||
+        rawMsg.contains('incorrect')) {
+      return (false, 'رمز التحقق (OTP) غير صحيح، لم يتم سحب أي مبلغ');
+    }
+
+    /// ✅ قبول النجاح فقط لو كان واضح
+    final bool ok =
+        res['ok'] == true || res['success'] == true || res['status'] == 'success';
+
+    if (!ok) {
+      return (false, _firstMessage(res, fallback: 'فشل إتمام عملية الدفع'));
+    }
+
+    return (true, 'تمت عملية الدفع بنجاح');
   }
 
   Future<String?> _askForIdentityCard(String preset) async {
@@ -889,12 +962,12 @@ class CheckoutController extends GetxController {
               res['type'] == 1);
 
       if (!ok) {
-        final msg =
-            (res is Map && (res['message'] != null || res['messages'] != null))
-                ? (res['message']?.toString() ??
-                    (res['messages'] as List?)?.first?.toString() ??
-                    'تعذّر التحقق من الأصناف قبل الدفع')
-                : 'تعذّر التحقق من الأصناف قبل الدفع';
+        final msg = (res is Map &&
+                (res['message'] != null || res['messages'] != null))
+            ? (res['message']?.toString() ??
+                (res['messages'] as List?)?.first?.toString() ??
+                'تعذّر التحقق من الأصناف قبل الدفع')
+            : 'تعذّر التحقق من الأصناف قبل الدفع';
 
         _showUserError(msg);
         return false;
@@ -989,12 +1062,12 @@ class CheckoutController extends GetxController {
               res['type'] == 1);
 
       if (!ok) {
-        final msg =
-            (res is Map && (res['message'] != null || res['messages'] != null))
-                ? (res['message']?.toString() ??
-                    (res['messages'] as List?)?.first?.toString() ??
-                    'تعذّر إنشاء الطلب بعد الدفع')
-                : 'تعذّر إنشاء الطلب بعد الدفع';
+        final msg = (res is Map &&
+                (res['message'] != null || res['messages'] != null))
+            ? (res['message']?.toString() ??
+                (res['messages'] as List?)?.first?.toString() ??
+                'تعذّر إنشاء الطلب بعد الدفع')
+            : 'تعذّر إنشاء الطلب بعد الدفع';
         throw Exception(msg);
       }
 
@@ -1042,6 +1115,27 @@ class CheckoutController extends GetxController {
 
     // نخزن آخر حالة قبل الإرسال (احتياط)
     _saveCheckoutToCache();
+
+    // ===================== (NEW) Guard قبل الدفع الأونلاين =====================
+    if (payment.value == 1) {
+      // (اختياري لكن مفيد) تحديث سريع قبل محاولة الدفع
+      await fetchPaymentConfig();
+
+      if (!onlineEnabled.value) {
+        _showInfo('الدفع الإلكتروني غير متاح حالياً');
+        payment.value = 0;
+        gatewayKey.value = 'cash';
+        return;
+      }
+
+      if (!isGatewayEnabled(gatewayKey.value)) {
+        _showInfo('بوابة الدفع هذه غير متاحة حالياً');
+        payment.value = 0;
+        gatewayKey.value = 'cash';
+        return;
+      }
+    }
+    // =================== (END NEW) Guard قبل الدفع الأونلاين ===================
 
     if (payment.value == 1) {
       isPlacing.value = true;
@@ -1103,12 +1197,12 @@ class CheckoutController extends GetxController {
               res['type'] == 1);
 
       if (!ok) {
-        final msg =
-            (res is Map && (res['message'] != null || res['messages'] != null))
-                ? (res['message']?.toString() ??
-                    (res['messages'] as List?)?.first?.toString() ??
-                    'تعذّر إنشاء الطلب')
-                : 'تعذّر إنشاء الطلب';
+        final msg = (res is Map &&
+                (res['message'] != null || res['messages'] != null))
+            ? (res['message']?.toString() ??
+                (res['messages'] as List?)?.first?.toString() ??
+                'تعذّر إنشاء الطلب')
+            : 'تعذّر إنشاء الطلب';
         throw Exception(msg);
       }
 

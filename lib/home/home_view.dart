@@ -1,3 +1,4 @@
+
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -724,8 +725,7 @@ class _OfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final placeholderColor =
-        theme.cardColor.withOpacity(0.8);
+    final placeholderColor = theme.cardColor.withOpacity(0.8);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
@@ -799,12 +799,8 @@ class _OfferCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (offer.subtitle.isNotEmpty)
-                  const SizedBox(height: 4),
-                if (offer.subtitle.isNotEmpty)
-                  const Text(
-                    '',
-                  ),
+                if (offer.subtitle.isNotEmpty) const SizedBox(height: 4),
+                if (offer.subtitle.isNotEmpty) const Text(''),
                 if (offer.subtitle.isNotEmpty)
                   Text(
                     offer.subtitle,
@@ -975,18 +971,26 @@ class _FoodCard extends StatelessWidget {
                     ),
                   ),
                 ),
+
+                // ✅ تعديل اسم الصنف: سطرين + ارتفاع ثابت
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                  child: Text(
-                    item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: textMain,
+                  child: SizedBox(
+                    height: 40, // ✅ يحجز مكان لسطرين (يعطي ثبات للكرت)
+                    child: Text(
+                      item.name,
+                      maxLines: 2, // ✅ كان 1
+                      softWrap: true,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                        color: textMain,
+                      ),
                     ),
                   ),
                 ),
+
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
@@ -1165,14 +1169,20 @@ class _TopRatedTile extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              item.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                                color: textMain,
+                            // ✅ تعديل اسم الصنف: سطرين + تنسيق
+                            SizedBox(
+                              height: 44, // ✅ ثبات للتايل (سطرين)
+                              child: Text(
+                                item.name,
+                                maxLines: 2, // ✅ كان 1
+                                softWrap: true,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                  height: 1.15,
+                                  color: textMain,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -1505,3 +1515,18 @@ class _PressableScaleState extends State<PressableScale> {
     );
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

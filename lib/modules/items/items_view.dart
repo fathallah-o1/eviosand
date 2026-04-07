@@ -6,9 +6,8 @@ import '../../data/models/item.dart';
 class ItemsView extends GetView<ItemsController> {
   const ItemsView({super.key});
 
-  // 🎨 نفس ألوان طلباتي / Root
-  static const Color kPrimary = Color(0xFF6F3F17); // البني الثقيل
-  static const Color kBg = Color(0xFFF7F4EF);      // خلفية كريمية ناعمة
+  static const Color kPrimary = Color(0xFF6F3F17);
+  static const Color kBg = Color(0xFFF7F4EF);
   static const Color kCard = Colors.white;
   static const Color kBorder = Color(0xFFE0D6CC);
 
@@ -21,7 +20,7 @@ class ItemsView extends GetView<ItemsController> {
     final Color cardColor = isDark ? theme.cardColor : kCard;
     final Color borderColor =
         isDark ? Colors.white24 : kBorder;
-    final Color primaryIconColor = isDark ? brown : brown;
+    final Color primaryIconColor = brown;
     final Color titleColor =
         isDark ? Colors.white : Colors.black87;
 
@@ -46,7 +45,6 @@ class ItemsView extends GetView<ItemsController> {
         ),
         body: Column(
           children: [
-            // 🔎 شريط بحث بنفس الروح
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: DecoratedBox(
@@ -123,7 +121,6 @@ class ItemsView extends GetView<ItemsController> {
                   itemCount: items.length,
                   itemBuilder: (_, i) {
                     final it = items[i];
-                    // ✅ نفس المنطق: فتح التفاصيل
                     return GestureDetector(
                       onTap: () => controller.openDetail(it),
                       child: _ItemCard(it),
@@ -163,7 +160,7 @@ class _ItemCard extends StatelessWidget {
     final Color priceColor = brown;
     final Color placeholderBg =
         isDark ? theme.scaffoldBackgroundColor : kBg;
-    final Color iconColor = brown; // 🌓 في الوضع الليلي أيضاً بني
+    final Color iconColor = brown;
 
     return Container(
       decoration: BoxDecoration(
@@ -182,7 +179,6 @@ class _ItemCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // صورة الصنف
           AspectRatio(
             aspectRatio: 4 / 3,
             child: it.imageUrl.isNotEmpty
@@ -197,35 +193,50 @@ class _ItemCard extends StatelessWidget {
                 : _placeholder(placeholderBg, iconColor),
           ),
 
-          // التفاصيل
           Padding(
             padding: const EdgeInsets.all(10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  it.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: textMain,
+
+                // ✅ الاسم بسطرين ثابتين ومنسقين
+                SizedBox(
+                  height: 38,
+                  child: Text(
+                    it.name,
+                    maxLines: 2,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      height: 1.2,
+                      color: textMain,
+                    ),
+                    textAlign: TextAlign.right,
                   ),
-                  textAlign: TextAlign.right,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  it.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textSub,
-                    fontSize: 11.5,
+
+                const SizedBox(height: 6),
+
+                SizedBox(
+                  height: 16,
+                  child: Text(
+                    it.description,
+                    maxLines: 1,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textSub,
+                      fontSize: 11.5,
+                      height: 1.2,
+                    ),
+                    textAlign: TextAlign.right,
                   ),
-                  textAlign: TextAlign.right,
                 ),
+
                 const SizedBox(height: 8),
+
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(

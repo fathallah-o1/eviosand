@@ -32,6 +32,25 @@ class CheckoutView extends StatelessWidget {
     final RxString paymentLabel = ''.obs;
     paymentLabel.value = _paymentName(c.payment.value);
 
+    // ✅ NEW: نخلي التسمية تتزامن مع اختيار البوابة + حالة online_enabled
+    ever<int>(c.payment, (_) {
+      // لو رجع كاش تلقائي (بسبب تعطيل الأونلاين) خلّي التسمية صحيحة
+      paymentLabel.value = _paymentName(c.payment.value);
+      if (c.payment.value == 0) {
+        paymentLabel.value = 'نقدًا عند التسليم';
+      }
+    });
+    ever<String>(c.gatewayKey, (_) {
+      // لو المستخدم اختار بوابة، نعرض اسمها في العنوان
+      final key = c.gatewayKey.value;
+      if (key == 'cash') {
+        paymentLabel.value = 'نقدًا عند التسليم';
+      } else {
+        // خليه "بطاقة/أخرى" لو ما عندنا اسم مخصص
+        paymentLabel.value = 'بطاقة/أخرى';
+      }
+    });
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -52,6 +71,16 @@ class CheckoutView extends StatelessWidget {
           elevation: 0.4,
           foregroundColor: _brown,
           iconTheme: const IconThemeData(color: _brown),
+          // ✅ NEW: زر تحديث إعدادات الدفع (اختياري، مفيد في الاختبار)
+          actions: [
+            IconButton(
+              tooltip: 'تحديث خيارات الدفع',
+              onPressed: () async {
+                await c.fetchPaymentConfig();
+              },
+              icon: const Icon(Icons.refresh, color: _brown),
+            ),
+          ],
         ),
         body: Form(
           key: c.formKey,
@@ -183,10 +212,50 @@ class CheckoutView extends StatelessWidget {
 
               // ======================= طريقة الدفع =======================
               const _Section('طريقة الدفع'),
+
+              // // ✅ NEW: شريط حالة سريع يوضح هل الدفع الإلكتروني مفعل أم لا
+              // Obx(() {
+              //   final online = c.onlineEnabled.value;
+              //   // لو ما عندك API شغال تمام ما يهم، سيظهر افتراضياً حسب controller
+              //   return Container(
+              //     margin: const EdgeInsets.only(bottom: 10),
+              //     padding:
+              //         const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              //     decoration: BoxDecoration(
+              //       color: (online ? Colors.green : Colors.orange)
+              //           .withOpacity(isDark ? 0.12 : 0.10),
+              //       borderRadius: BorderRadius.circular(14),
+              //       border: Border.all(color: borderColor),
+              //     ),
+              //     child: Row(
+              //       children: [
+              //         Icon(
+              //           online ? Icons.verified_rounded : Icons.info_outline,
+              //           color: _brown,
+              //         ),
+              //         const SizedBox(width: 10),
+              //         Expanded(
+              //           child: Text(
+              //             online
+              //                 ? 'الدفع الإلكتروني متاح'
+              //                 : 'الدفع الإلكتروني غير متاح حالياً (سيتم استخدام الكاش)',
+              //             maxLines: 2,
+              //             overflow: TextOverflow.ellipsis,
+              //             style: theme.textTheme.bodyMedium?.copyWith(
+              //               fontWeight: FontWeight.w600,
+              //             ),
+              //           ),
+              //         ),
+              //       ],
+              //     ),
+              //   );
+              // }),
+
               Obx(() {
                 final title = paymentLabel.value.isEmpty
                     ? _paymentName(c.payment.value)
                     : paymentLabel.value;
+
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
@@ -316,7 +385,23 @@ class CheckoutView extends StatelessWidget {
                 () => SizedBox(
                   height: 50,
                   child: ElevatedButton.icon(
-                    onPressed: c.isPlacing.value ? null : c.placeOrder,
+                    // ✅ NEW: منع الضغط لو الدفع الأونلاين مقفول والمستخدم مختاره (حماية UI)
+                    onPressed: c.isPlacing.value
+                        ? null
+                        : () async {
+                            if (c.payment.value == 1 &&
+                                !c.onlineEnabled.value) {
+                              Get.snackbar(
+                                'تنبيه',
+                                'الدفع الإلكتروني غير متاح حالياً',
+                                snackPosition: SnackPosition.BOTTOM,
+                                backgroundColor: Colors.black87,
+                                colorText: Colors.white,
+                              );
+                              return;
+                            }
+                            c.placeOrder();
+                          },
                     icon: c.isPlacing.value
                         ? const SizedBox(
                             width: 18,
@@ -470,6 +555,15 @@ class CheckoutView extends StatelessWidget {
       //),
     ];
 
+    // ✅ NEW: فلترة الخيارات حسب إعدادات الأدمن
+    // - الكاش دائماً موجود
+    // - بوابات الأونلاين تظهر فقط لو online_enabled=1 وهي ضمن enabled_gateways
+    final filtered = options.where((o) {
+      if (o.key == 'cash') return true;
+      if (!c.onlineEnabled.value) return false;
+      return c.enabledGateways.contains(o.key);
+    }).toList();
+
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -503,23 +597,84 @@ class CheckoutView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
+
+              // // ✅ NEW: تنبيه داخل الشيت لو الأونلاين مقفول
+              // Obx(() {
+              //   if (c.onlineEnabled.value) return const SizedBox.shrink();
+              //   return Container(
+              //     margin: const EdgeInsets.symmetric(horizontal: 16),
+              //     padding:
+              //         const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              //     decoration: BoxDecoration(
+              //       color: Colors.orange.withOpacity(isDark ? 0.12 : 0.10),
+              //       borderRadius: BorderRadius.circular(12),
+              //       border: Border.all(color: borderColor),
+              //     ),
+              //     child: Row(
+              //       children: [
+              //         const Icon(Icons.info_outline, color: _brown),
+              //         const SizedBox(width: 10),
+              //         Expanded(
+              //           child: Text(
+              //             'الدفع الإلكتروني غير متاح حالياً، يمكنك المتابعة بالكاش.',
+              //             maxLines: 2,
+              //             overflow: TextOverflow.ellipsis,
+              //             style: theme.textTheme.bodyMedium?.copyWith(
+              //               fontWeight: FontWeight.w600,
+              //             ),
+              //           ),
+              //         ),
+              //       ],
+              //     ),
+              //   );
+              // }),
+
+              const SizedBox(height: 6),
+
               Flexible(
                 child: Obx(() {
                   final selectedKey = c.gatewayKey.value;
                   return ListView.builder(
                     shrinkWrap: true,
-                    itemCount: options.length,
+                    itemCount: filtered.length,
                     padding: const EdgeInsets.only(bottom: 8),
                     itemBuilder: (_, i) => _PaymentTile(
-                      opt: options[i],
+                      opt: filtered[i],
                       selectedKey: selectedKey,
                       onPick: (opt) {
+                        // ✅ حماية: لو حاول يختار بوابة مقفولة (احتياط)
+                        if (opt.key != 'cash') {
+                          if (!c.onlineEnabled.value) {
+                            Get.snackbar(
+                              'تنبيه',
+                              'الدفع الإلكتروني غير متاح حالياً',
+                              snackPosition: SnackPosition.BOTTOM,
+                              backgroundColor: Colors.black87,
+                              colorText: Colors.white,
+                            );
+                            return;
+                          }
+                          if (!c.enabledGateways.contains(opt.key)) {
+                            Get.snackbar(
+                              'تنبيه',
+                              'هذه البوابة غير متاحة حالياً',
+                              snackPosition: SnackPosition.BOTTOM,
+                              backgroundColor: Colors.black87,
+                              colorText: Colors.white,
+                            );
+                            return;
+                          }
+                        }
+
                         // ضبط البوابة المختارة
                         c.setGateway(opt.key);
                         // ضبط طريقة الدفع 0/1 للحفاظ على منطقك الأصلي
                         c.payment.value = opt.groupValue;
+
                         // تحديث التسمية الظاهرة
-                        setLabel(opt.label);
+                        setLabel(opt.key == 'cash'
+                            ? 'نقدًا عند التسليم'
+                            : opt.label);
                       },
                       cardColor: cardColor,
                       borderColor: borderColor,
